@@ -20,7 +20,9 @@ import datetime as dt
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Response
+
 from pydantic import BaseModel, Field
+from fastapi.responses import PlainTextResponse
 
 app = FastAPI()
 
@@ -57,7 +59,7 @@ async def set_mode(payload: ModeRequest) -> dict:
     return {"mode": _mode}
 
 
-@app.get("/{day}")
+@app.get("/{day}", response_class=PlainTextResponse)
 async def working_day(day: str) -> str:
     try:
         parsed = _parse(day)

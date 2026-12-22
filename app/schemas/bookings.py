@@ -12,11 +12,15 @@ class BookingStatusOut(str, Enum):
     confirmed = "confirmed"
     cancelled = "cancelled"
 
-class BookingCreateRequest(BaseModel):   # имя у тебя своё — то, где строка 20
+class BookingCreateRequest(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
     starts_at: datetime
     ends_at: datetime
-    resource_id: UUID
+    resource_id: str
     comment: str | None = None
+
+
 
     @field_validator("starts_at")
     @classmethod
