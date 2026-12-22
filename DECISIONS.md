@@ -111,10 +111,15 @@ SLOT_TAKEN. Второй уровень — ограничение на уров
 `IntegrityError` без деталей — пользователь видит тот же 409, но по причине,
 которую пришлось угадывать.
 
-**Реализация.** `BookingService.create`: проверка `_has_overlap` до вставки;
-`session.add(booking)` → `await session.flush()` внутри
-`try/except IntegrityError` → rollback и 409 SLOT_TAKEN.
-
+**Реализация.** Первый уровень — `BookingService._has_overlap` (условия
+`starts_at < existing.ends_at` и `ends_at > existing.starts_at` по активным
+броням). Второй уровень — миграция
+`800e456e98e8_add_resources_and_bookings`: частичный GIST-индекс
+`bookings_no_overlap` на `(resource_id, tstzrange(starts_at, ends_at, '[)'))`
+с условием `status IN ('pending', 'confirmed')` — отменённые брони
+освобождают слот. Полуоткрытый диапазон `[)` соответствует семантике
+«стык в стык не конфликтует». В сервисе после вставки `flush()`
+перехватывает `IntegrityError` → rollback → 409 SLOT_TAKEN.
 ---
 
 ### 2.2. Поведение при недоступности календаря
@@ -264,3 +269,6 @@ loop: пока он не завершится, сервер не обрабат�
 | | | |
 | | | |
 | | | |
+
+
+Стаб календаря изначально отдавал JSON вместо plain-text, из‑за чего нарушался контракт isdayoff; исправлено. Также добавлена обработка несуществующих resource_id через 404 (ранее падал 422 из‑за строгой валидации UUID)
